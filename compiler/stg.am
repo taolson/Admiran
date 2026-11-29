@@ -138,7 +138,7 @@ stgInsn ::=
     Tclosure    ref codePtr [opr]       |    || ref := addr of new Hthunk closure
     Aclosure    ref codePtr [opr]       |    || ref := addr of new Hthunk closure for the alt leg of an Efatbar
     Vclosure    ref codePtr             |    || ref := addr of new Hthunk closure, with env = r0, r1, args[0..r1-1]
-    Update      opr opr                 |    || update the closure pointed to by opr0 to the codePtr referenced by opr1,
+    Update      opr codePtr             |    || update the closure pointed to by opr to the codePtr,
                                              || with Reg 0, Reg 1 and current args vector as the environment vars
 
     || primitive operations on words
@@ -266,7 +266,7 @@ initBdSt genv
 
         || code for fixed code ptrs
         special = [ (unpackPtr,     (builtinInfo "<unpack>",     [RetEnv]))                                                || unpack packed value to args
-                  , (updatePtr,     (builtinInfo "<update>",     [Update e0Opr (Imm (Caddr unpackPtr)), Ret r0Opr r1Opr])) || pack args and update thunk
+                  , (updatePtr,     (builtinInfo "<update>",     [Update e0Opr unpackPtr, Ret r0Opr r1Opr]))               || pack args and update thunk
                   , (applyToEnvPtr, (builtinInfo "<applytoenv>", [ApplyToEnv]))                                            || apply r0 to args in env
                   , (enterEnv0Ptr,  (builtinInfo "<enterenv0>",  [EnterInd e0Opr []]))                                     || enter env0 for update fwd
                   , (selRetPtr,     (builtinInfo "<selret>",     [Sel r0Ref (Ref (Env, 0)), Ret r0Opr (makeImmOpr 0)]))    || sel for a word value
@@ -905,7 +905,7 @@ buildCode d
         buildCodeDef (DefPat p e an)
             = inDefEnv loc [] fns (buildCode e) <&> mkCode
               where
-                bhInst   = Update r2Opr (Imm (Caddr blackHolePtr))      || update thunk to blackHole trampoline during evaluation
+                bhInst   = Update r2Opr blackHolePtr                    || update thunk to blackHole trampoline during evaluation
                 contInst = PushCont updatePtr [r2Opr]                   || push a continuation to update thunk with result
                 noUpdate = isCtorCall e \/ usedAffine (lens.view annoUse an)
 

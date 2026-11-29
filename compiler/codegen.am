@@ -835,7 +835,7 @@ genInsn (Vclosure d cp)
 || a new thunk for the value, fwd the old closure to it, and update the gcRootsList if the updated
 || closure is in old space
 || Note: ref d is always r2 (x86Env), so we just assume that in the code below
-genInsn (Update d (Imm (Caddr cp)))
+genInsn (Update d cp)
     = genUpdateBH, if cp == blackHolePtr
     = genUpdate,   otherwise
       where
