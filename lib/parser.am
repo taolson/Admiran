@@ -73,6 +73,9 @@ some p = p $cons many p
 many :: parser * -> parser [*]
 many p = some p <|> pure []
 
+choice :: [parser *] -> parser *
+choice ps = foldl (<|>) fail ps
+
 || fixed count of p
 count :: std.int -> parser * -> parser [*]
 count n p = mapM (const p) [1 .. n]
