@@ -1,7 +1,7 @@
-|| heap.am -- tree-based priority queue
+|| heap.am -- strict tree-based priority queue
 
 
-||%export heap empty null size singleton insert union viewMin fromList toList showheap
+%export heap empty null size singleton insert union viewMin fromList toList showheap
 
 %import <maybe>
 
@@ -17,27 +17,26 @@ root (HTnode _ x _) = x
 
 link :: ordI * -> htree * -> htree * -> htree *
 link cmp t1 t2
-    = HTnode (r1 + 1) x1 (t2 : ts1), if _le cmp x1 x2
-    = HTnode (r2 + 1) x2 (t1 : ts2), otherwise
-      where
-        HTnode r1 x1 ts1 = t1
-        HTnode r2 x2 ts2 = t2
+    = case t1 of HTnode r1 x1 ts1 ->
+      case t2 of HTnode r2 x2 ts2 ->
+      case _le cmp x1 x2 of
+        False -> case r2 + 1 of r2' -> HTnode r2' x2 (t1 : ts2)
+        True  -> case r1 + 1 of r1' -> HTnode r1' x1 (t2 : ts1)
 
 skewLink :: ordI * -> htree * -> htree * -> htree * -> htree *
 skewLink cmp t0 t1 t2
-    = case cmp x2 x1 of
-        || x2 < x1; compare x2 to x0
+    = case t0 of HTnode _  x0 ts0 ->
+      case t1 of HTnode r1 x1 ts1 ->
+      case t2 of HTnode r2 x2 ts2 ->
+      case r1 + 1 of r1'          ->
+      case r2 + 1 of r2'          ->
+      case cmp x2 x1 of
         LT -> case cmp x2 x0 of
-                LT -> HTnode (r2 + 1) x2 (t0 : t1 : ts2)
-                _  -> HTnode (r1 + 1) x0 (t1 : t2 : ts0)
-        || x1 <= x2; compare x1 to x0
+                LT -> HTnode r2' x2 (t0 : t1 : ts2)
+                _  -> HTnode r1' x0 (t1 : t2 : ts0)
         _ -> case cmp x1 x0 of
-                LT -> HTnode (r1 + 1) x1 (t0 : t2 : ts1)
-                _  -> HTnode (r1 + 1) x0 (t1 : t2 : ts0)
-      where
-        HTnode _  x0 ts0 = t0
-        HTnode r1 x1 ts1 = t1
-        HTnode r2 x2 ts2 = t2
+                LT -> HTnode r1' x1 (t0 : t2 : ts1)
+                _  -> HTnode r1' x0 (t1 : t2 : ts0)
 
 ins :: ordI * -> htree * -> hforest * -> hforest *
 ins cmp t [] = [t]
@@ -45,20 +44,20 @@ ins cmp t (t' : ts)
     = t : t' : ts,                if rank t < rank t'
     = ins cmp (link cmp t t') ts, otherwise
 
-uniqify :: ordI * -> hforest * -> hforest *
-uniqify cmp []       = []
-uniqify cmp (t : ts) = ins cmp t ts
+makeUnique :: ordI * -> hforest * -> hforest *
+makeUnique cmp []       = []
+makeUnique cmp (t : ts) = ins cmp t ts
 
-unionUniq :: ordI * -> hforest * -> hforest * -> hforest *
-unionUniq _ [] ys = ys
-unionUniq _ xs [] = xs
-unionUniq cmp (x : xs) (y : ys)
+unionUnique :: ordI * -> hforest * -> hforest * -> hforest *
+unionUnique _ [] ys = ys
+unionUnique _ xs [] = xs
+unionUnique cmp (x : xs) (y : ys)
     = case cmpint (rank x) (rank y) of
-        EQ -> ins cmp (link cmp x y) (unionUniq cmp xs ys)
-        LT -> x : unionUniq cmp xs (y : ys)
-        GT -> y : unionUniq cmp (x : xs) ys
+        EQ -> ins cmp (link cmp x y) (unionUnique cmp xs ys)
+        LT -> x : unionUnique cmp xs (y : ys)
+        GT -> y : unionUnique cmp (x : xs) ys
 
-unionUniq _ _ _ = undef || added to remove compiler warning
+unionUnique _ _ _ = unreachable
 
 skewInsert :: ordI * -> htree * -> hforest * -> hforest *
 skewInsert cmp t (t1 : t2 : ts)
@@ -68,7 +67,7 @@ skewInsert cmp t (t1 : t2 : ts)
 skewInsert _ t ts = t : ts
 
 skewMeld :: ordI * -> hforest * -> hforest * -> hforest *
-skewMeld cmp ts1 ts2 = unionUniq cmp (uniqify cmp ts1) (uniqify cmp ts2)
+skewMeld cmp ts1 ts2 = unionUnique cmp (makeUnique cmp ts1) (makeUnique cmp ts2)
 
 || extract the tree with the minimum root value from a forest, leaving the order of the
 || rest of the trees in the forest intact
@@ -100,7 +99,7 @@ splitForest r xs ys (t1 : t2 : ts)
         r1 = rank t1
         r2 = rank t2
 
-splitForest r xs ys ts = error "heap splitForest: invalid arguments"
+splitForest _ _ _ _ = unreachable
 
 t_toList :: htree * -> [*]
 t_toList (HTnode _ x ts)
@@ -129,25 +128,27 @@ singleton x = Heap 1 (HTnode 0 x [])
 insert :: ordI * -> * -> heap * -> heap *
 insert cmp x Hempty = singleton x
 insert cmp x (Heap s t)
-    = Heap s' (HTnode 0 x [t]),                                 if _le cmp x y
-    = Heap s' (HTnode 0 y (skewInsert cmp (HTnode 0 x []) ts)), otherwise
-      where
-        HTnode _ y ts = t
-        s' = case s + 1 of x -> x
+    = case t of HTnode _ y ts ->
+      case s + 1 of s'        ->
+      case _le cmp x y of
+        False -> case skewInsert cmp (HTnode 0 x []) ts of ts' ->
+                 Heap s' (HTnode 0 y ts')
+        True  -> Heap s' (HTnode 0 x [t])
 
 union :: ordI * -> heap * -> heap * -> heap *
 union cmp Hempty q      = q
 union cmp q      Hempty = q
 union cmp (Heap s1 t1) (Heap s2 t2)
-    = Heap s' (HTnode 0 x1 (skewInsert cmp t2 ts1)), if _le cmp x1 x2
-    = Heap s' (HTnode 0 x2 (skewInsert cmp t1 ts2)), otherwise
-      where
-        HTnode _ x1 ts1 = t1
-        HTnode _ x2 ts2 = t2
+    = case t1 of HTnode _ x1 ts1 ->
+      case t2 of HTnode _ x2 ts2 ->
+      case s1 + s2 of s'         ->
+      case _le cmp x1 x2 of
+        False -> case skewInsert cmp t1 ts2 of ts' -> 
+                 Heap s' (HTnode 0 x2 ts')
+        True  -> case skewInsert cmp t2 ts1 of ts' ->
+                 Heap s' (HTnode 0 x1 ts')
 
-        s' = case s1 + s2 of x -> x
-
-union _ _ _ = undef     || added to prevent spurious non-exhaustive pattern warning
+union _ _ _ = unreachable
 
 viewMin :: ordI * -> heap * -> maybe (*, heap *)
 viewMin cmp Hempty = Nothing
