@@ -673,7 +673,7 @@ typecheck genv
         sccs           = makeDependencyGraph cmpname deps |> findSCCs cmpname
         st'            = st.mapM_ typecheckGroup sccs st  |> snd        || note: st.mapM_ to run typecheck on all groups
         genv'          = lens.view tcGenv st'
-        (errs, warns)  = partition isError (lens.view tcErrs st')
+        (errs, warns)  = lens.view tcErrs st' |> partition isError
 
         noDef d        = ~m.member cmpname (defnName d) defs
         addNoDefWarn d = addTcWarn (SpecNoDef (defnName d)) (locOnlyInfo (lens.view astAnnoLoc d))

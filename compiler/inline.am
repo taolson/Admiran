@@ -680,7 +680,7 @@ doInline genv
         sccs           = view modDefns m |> makeDefnDependencyList |> makeDependencyGraph cmpname |> findSCCs cmpname
         (defs', st)    = st.foldM inlineGroup m.empty sccs (initInSt genv m.empty)
         genv'          = over genvMod (set modDefns defs') (view inGenv st)
-        (errs, warns)  = partition isError (view inErrs st)
+        (errs, warns)  = view inErrs st |> partition isError
 
 inline :: globalEnv -> excpt globalEnv
 inline genv
@@ -717,7 +717,7 @@ doStreamSubst genv
         sccs          = view modDefns m |> makeDefnDependencyList |> makeDependencyGraph cmpname |> findSCCs cmpname
         (defs', st)   = st.foldM inlineGroup m.empty sccs (initInSt genv subst)
         genv'         = over genvMod (set modDefns defs') (view inGenv st)
-        (errs, warns) = partition isError (view inErrs st)
+        (errs, warns) = view inErrs st |> partition isError
 
 || stream substitution and fusion
 || replace selected list functions with compatible stream versions, then use the inlining

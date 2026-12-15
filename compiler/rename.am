@@ -80,7 +80,7 @@ renameAst k (Elet rec defs ps e) st
     = renameAst k e st2,           if m.null defs'                      || all defs were converted to rename entries
     = k (Elet rec defs' ps e) st2, otherwise
       where
-        (rdefs, ddefs) = partition isRenamePat $ m.toList defs
+        (rdefs, ddefs) = m.toList defs |> partition isRenamePat
         g              = makeDependencyGraph cmpname $ map mkDep rdefs
         morder         = dependencyOrder cmpname g                      || rdefs must be handled in dependency-order
         ddefs'         = ddefs,          if isRight morder              || rdefs are linear
@@ -218,12 +218,12 @@ rename genv
         (defs',  st1) = astRewriteMap (astRewriteLex renameAst) defs (initRnSt genv)     || top-level defs and specs are already qualified,
         (specs', st2) = astRewriteMap (astRewriteLex renameAst) specs st1                || so no need for "astRewriteInLet"
         genv'         = over genvMod (set modDefns defs' . set modSpecs specs') $ view rnGenv st2
-        (errs, warns) = partition isError $ view rnErrs st2
+        (errs, warns) = view rnErrs st2 |> partition isError
 
 || rename a single expr, used in inlining
 renameExpr :: string -> expr -> globalEnv -> (expr, globalEnv)
 renameExpr pfx e genv
     = (e', view rnGenv st')
       where
-        st        = set rnPrefix pfx $ initRnSt genv
+        st        = initRnSt genv |> set rnPrefix pfx
         (e', st') = astRewriteLex renameAst e st

@@ -203,7 +203,7 @@ reifySyns genv
     = ex.errs   errs,                   otherwise
       where
         st            = expandSyns (initTsSt genv)
-        (errs, warns) = partition isError (view tsErrs st)
+        (errs, warns) = view tsErrs st |> partition isError
 
 || reify specs and data defs
 reifyTypes :: globalEnv -> excpt globalEnv
@@ -225,7 +225,7 @@ reifyDefAbs genv
       where
         absTys        = view genvModDefns genv |> m.elems |> filter isDefAbs
         st            = foldl update (initTsSt genv) absTys
-        (errs, warns) = partition isError (view tsErrs st)
+        (errs, warns) = view tsErrs st |> partition isError
 
         update st (DefAbs tf specs te an)
             = over tsModDefns (insDefnMapUnchecked d) st |> expandSpecs specs

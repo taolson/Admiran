@@ -1105,7 +1105,7 @@ genInsn (WriteStream d s c)
 genInsn (AllocArray d (Imm (Word n)) v)
     = genAlloc     xd (n + 1)                             .
       genOpcode    "movq" [X86Imm tag, addX86Offset 0 xd] .
-      genOpcode    "movq" [X86Imm n, xs]                  .                                              
+      genOpcode    "movq" [X86Imm n, xs]                  .
       genOpcode    "cmpq" [X86Imm 0, xs]                  .     || test for empty array
       genJmpOpcode "jle"  (cvtJmpAddr "1f")               .     || note: test for index <= 0 to compensate for starting at size
       movv                                                .

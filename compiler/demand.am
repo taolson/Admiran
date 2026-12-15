@@ -202,4 +202,4 @@ demand genv
         sccs          = (findSCCs cmpname . makeDependencyGraph cmpname . makeDefnDependencyList . view modDefns) m
         (defs', st)   = st.foldM demandGroup m.empty sccs (initDmSt genv)
         genv'         = over genvMod (set modDefns defs') (view dmGenv st)
-        (errs, warns) = partition isError (view dmNotes st)
+        (errs, warns) = view dmNotes st |> partition isError
