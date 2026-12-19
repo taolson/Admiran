@@ -97,16 +97,13 @@ f <$> v
 (<&>) :: vector * -> (* -> **) -> vector **
 v <&> f = f <$> v
 
-(<*>) :: vector (* -> **) -> vector * -> vector **
-vf <*> vx
+liftA2 :: (* -> ** -> ***) -> vector * -> vector ** -> vector ***
+liftA2 f va vb
     = evalState (go >> unsafeFreeze mv) ()
       where
-        n  = length vx
+        n  = min2 cmpint (length va) (length vb)
         mv = rep n undef |> unsafeThaw
-        go = forM [0 .. n - 1] (\i -> (unsafeIndex vf i) (unsafeIndex vx i) |> unsafeWrite mv i)
-
-liftA2 :: (* -> ** -> ***) -> vector * -> vector ** -> vector ***
-liftA2 f va vb = f <$> va <*> vb
+        go = forM [0 .. n - 1] (\i -> f (unsafeIndex va i) (unsafeIndex vb i) |> unsafeWrite mv i)
 
 
 || list-like operations on vectors
