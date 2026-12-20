@@ -355,8 +355,14 @@ desugarAst k (ElistComp e quals an) st
                 go (p : ps) c st = dsGenSingle (Evar n) p c st (go ps)  || generate first pat using dsGenSingle with a continuation of the rest
 
 || desugar if/otherwise conditionals
+|| note: if the list of conds begins with a Cdefault, then the caseTree
+|| built by makeCase is simply the Cdefault expr, rather than an actual
+|| caseTree. Since we want to continue desugaring the top level of this
+|| expr, we must invoke an explicit call to desugarAst on the caseTree,
+|| rather than just continuing through the default continuation "k", since
+|| that will just do desugaring of the sub-Asts.
 desugarAst k (Econd conds) st
-    = k caseTree st'
+    = astRewriteLex desugarAst caseTree st'
       where
         (caseTree, st') = makeCase conds st
 
