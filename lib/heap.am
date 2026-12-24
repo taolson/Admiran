@@ -6,7 +6,7 @@
 %import <maybe>
 
 
-htree *   ::= HTnode int! * (hforest *)      || rank, root, hforest
+htree *   ::= HTnode int * (hforest *)       || rank, root, hforest
 hforest * == [htree *]                       || list of htrees, ordered from lowest to highest root value based upon cmp fn
 
 rank :: htree * -> int

@@ -27,6 +27,13 @@
 || state
 stream * ** ::= Stream (** -> step * **) **
 
+|| comparing or showing streams would modify them
+cmpstream :: ordI * -> ordI ** -> ordI (stream * **)
+cmpstream _ _ _ _ = error "attempt to compare streams"
+
+showstream :: showI * -> showI ** -> showI (stream * **)
+showstream _ _ _ = "<stream>"
+
 step * ** ::= Done | Skip ** | Yield * **
 
 || internal implementations of maybe and either data types, so that this module doesn't have a dependency
@@ -36,30 +43,6 @@ either * ** ::= Left *  | Right **
 
 uncurry :: (* -> ** -> ***) -> (*, **) -> ***
 uncurry f = \(a, b) -> f a b
-
-
-|| ord instance for stream
-cmpstream :: ordI * -> ordI (stream * **)
-cmpstream cmp' (Stream nexta sa) (Stream nextb sb)
-    = goA sa sb
-      where
-        goA sa sb
-            = case nexta sa of
-                Done        -> goB sa  sb Nothing
-                Skip sa'    -> goA sa' sb
-                Yield a sa' -> goB sa' sb (Just a)
-
-        goB sa sb ma
-            = case nextb sb of
-                Done        -> case ma of
-                                 Nothing -> EQ
-                                  _       -> GT
-                Skip sb'    -> goB sa sb' ma
-                Yield b sb' -> case ma of
-                                 Nothing -> LT
-                                 Just a  -> case cmp' a b of
-                                               EQ -> goA sa sb'
-                                               o  -> o
 
 
 || stream source functions
